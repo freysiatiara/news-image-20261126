@@ -10,6 +10,7 @@ variables that is set: ENTRY_OUTPUT, OUTPUT_DIR, MAKEFUN_OUTPUT_DIR.
 When none is set the program writes to /output/entry.png.
 """
 
+import hashlib
 import os
 import shutil
 
@@ -32,6 +33,11 @@ def main() -> int:
     target = os.path.join(target_dir, "entry.png")
     with open(source, "rb") as src, open(target, "wb") as dst:
         shutil.copyfileobj(src, dst)
+        dst.flush()
+        os.fsync(dst.fileno())
+    with open(source, "rb") as src, open(target, "rb") as dst:
+        if hashlib.sha256(src.read()).hexdigest() != hashlib.sha256(dst.read()).hexdigest():
+            raise IOError("copied image bytes differ from bundled entry.png")
     if os.path.getsize(target) != os.path.getsize(source):
         raise IOError("copied image size differs from bundled entry.png")
     os.chmod(target, 0o644)
